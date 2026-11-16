@@ -1,4 +1,4 @@
-package repository.db;
+package repository;
 
 import domain.Utilizator;
 import domain.validation.Validator;

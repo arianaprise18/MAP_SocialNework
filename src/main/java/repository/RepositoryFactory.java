@@ -5,6 +5,7 @@ import domain.Tuple;
 import domain.Utilizator;
 import domain.validation.Validator;
 
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.EnumMap;
@@ -13,16 +14,12 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Function;
 
-/**
- * Factory implementing strategy mappings via Functional Interfaces without switch statements.
- * Validates all required properties strictly to prevent incomplete configurations.
- */
 public class RepositoryFactory {
     private final RepositoryType repoType;
     private final Properties properties = new Properties();
 
-    private final Map<RepositoryType, Function<Validator<Utilizator>, Repository<String, Utilizator>>> userCreators = new EnumMap<>(RepositoryType.class);
-    private final Map<RepositoryType, Function<Validator<Prietenie>, Repository<Tuple<String, String>, Prietenie>>> friendshipCreators = new EnumMap<>(RepositoryType.class);
+    private final Map<RepositoryType, Function<Validator<Utilizator>, Repository<Long, Utilizator>>> userCreators = new EnumMap<>(RepositoryType.class);
+    private final Map<RepositoryType, Function<Validator<Prietenie>, Repository<Tuple<Long, Long>, Prietenie>>> friendshipCreators = new EnumMap<>(RepositoryType.class);
 
     public RepositoryFactory() {
         try (InputStream input = getClass().getClassLoader().getResourceAsStream("config.properties")) {
@@ -45,13 +42,6 @@ public class RepositoryFactory {
         initCreators();
     }
 
-    /**
-     * Extracts a configuration property and validates that it is neither missing nor blank.
-     *
-     * @param key the property key to look up
-     * @return the trimmed property value
-     * @throws RepositoryException if the property is missing or empty
-     */
     private String getRequiredProperty(String key) {
         return Optional.ofNullable(properties.getProperty(key))
                 .map(String::trim)
@@ -60,7 +50,6 @@ public class RepositoryFactory {
     }
 
     private void initCreators() {
-
         userCreators.put(RepositoryType.MEMORY, InMemoryRepository::new);
         userCreators.put(RepositoryType.FILE, val -> {
             String filePath = getRequiredProperty("file.utilizatori");
@@ -73,7 +62,6 @@ public class RepositoryFactory {
             return new UtilizatorDbRepository(val, url, user, password);
         });
 
-        // Creatori pentru Prietenie
         friendshipCreators.put(RepositoryType.MEMORY, InMemoryRepository::new);
         friendshipCreators.put(RepositoryType.FILE, val -> {
             String filePath = getRequiredProperty("file.prietenii");
@@ -87,13 +75,13 @@ public class RepositoryFactory {
         });
     }
 
-    public Repository<String, Utilizator> createUtilizatorRepository(Validator<Utilizator> validator) {
+    public Repository<Long, Utilizator> createUtilizatorRepository(Validator<Utilizator> validator) {
         return Optional.ofNullable(userCreators.get(repoType))
                 .map(creator -> creator.apply(validator))
                 .orElseThrow(() -> new RepositoryException("Tip de persistenta nesuportat: " + repoType));
     }
 
-    public Repository<Tuple<String, String>, Prietenie> createPrietenieRepository(Validator<Prietenie> validator) {
+    public Repository<Tuple<Long, Long>, Prietenie> createPrietenieRepository(Validator<Prietenie> validator) {
         return Optional.ofNullable(friendshipCreators.get(repoType))
                 .map(creator -> creator.apply(validator))
                 .orElseThrow(() -> new RepositoryException("Tip de persistenta nesuportat: " + repoType));

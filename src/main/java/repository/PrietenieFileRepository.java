@@ -8,9 +8,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 
 /**
- * File repository implementation for Prietenie.
+ * File repository implementation for Prietenie with {@link Long} user IDs.
  */
-public class PrietenieFileRepository extends AbstractFileRepository<Tuple<String, String>, Prietenie> {
+public class PrietenieFileRepository extends AbstractFileRepository<Tuple<Long, Long>, Prietenie> {
 
     public PrietenieFileRepository(Validator<Prietenie> validator, String fileName) {
         super(validator, fileName);
@@ -22,11 +22,13 @@ public class PrietenieFileRepository extends AbstractFileRepository<Tuple<String
         if (tokens.length < 3) {
             throw new IllegalArgumentException("Campuri insuficiente pentru prietenie");
         }
-        String email1 = tokens[0].trim();
-        String email2 = tokens[1].trim();
         try {
-            LocalDateTime date = LocalDateTime.parse(tokens[2].trim());
-            return new Prietenie(email1, email2, date);
+            Long id1 = Long.parseLong(tokens[0].trim());
+            Long id2 = Long.parseLong(tokens[1].trim());
+            LocalDateTime friendsFrom = LocalDateTime.parse(tokens[2].trim());
+            return new Prietenie(id1, id2, friendsFrom);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("ID-urile utilizatorilor din prietenie sunt invalide", e);
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Data prieteniei este invalida", e);
         }
@@ -34,6 +36,6 @@ public class PrietenieFileRepository extends AbstractFileRepository<Tuple<String
 
     @Override
     protected String createEntityAsString(Prietenie entity) {
-        return entity.getIdUser1() + ";" + entity.getIdUser2() + ";" + entity.getDate().toString();
+        return entity.getIdUser1() + ";" + entity.getIdUser2() + ";" + entity.getFriendsFrom().toString();
     }
 }

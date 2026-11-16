@@ -7,27 +7,26 @@ import repository.Repository;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 public class ComunitatiService {
-    private final Repository<String, Utilizator> utilizatorRepo;
-    private final Repository<Tuple<String, String>, Prietenie> prietenieRepo;
+    private final Repository<Long, Utilizator> utilizatorRepo;
+    private final Repository<Tuple<Long, Long>, Prietenie> prietenieRepo;
 
-    public ComunitatiService(Repository<String, Utilizator> utilizatorRepo,
-                             Repository<Tuple<String, String>, Prietenie> prietenieRepo) {
+    public ComunitatiService(Repository<Long, Utilizator> utilizatorRepo,
+                             Repository<Tuple<Long, Long>, Prietenie> prietenieRepo) {
         this.utilizatorRepo = utilizatorRepo;
         this.prietenieRepo = prietenieRepo;
     }
 
-    private Map<String, List<String>> buildAdjList() {
-        Map<String, List<String>> adj = StreamSupport.stream(utilizatorRepo.findAll().spliterator(), false)
+    private Map<Long, List<Long>> buildAdjList() {
+        Map<Long, List<Long>> adj = StreamSupport.stream(utilizatorRepo.findAll().spliterator(), false)
                 .collect(Collectors.toMap(Utilizator::getId, u -> new ArrayList<>()));
 
         StreamSupport.stream(prietenieRepo.findAll().spliterator(), false)
                 .forEach(p -> {
-                    String u1 = p.getIdUser1();
-                    String u2 = p.getIdUser2();
+                    Long u1 = p.getIdUser1();
+                    Long u2 = p.getIdUser2();
                     if (adj.containsKey(u1) && adj.containsKey(u2)) {
                         adj.get(u1).add(u2);
                         adj.get(u2).add(u1);
@@ -37,7 +36,7 @@ public class ComunitatiService {
         return adj;
     }
 
-    private void dfsComponent(String node, Map<String, List<String>> adj, Set<String> visited, List<String> component) {
+    private void dfsComponent(Long node, Map<Long, List<Long>> adj, Set<Long> visited, List<Long> component) {
         visited.add(node);
         component.add(node);
 
@@ -46,16 +45,16 @@ public class ComunitatiService {
                 .forEach(neighbor -> dfsComponent(neighbor, adj, visited, component));
     }
 
-    public List<List<String>> getComunitati() {
-        Map<String, List<String>> adj = buildAdjList();
-        Set<String> visited = new HashSet<>();
-        List<List<String>> comunitati = new ArrayList<>();
+    public List<List<Long>> getComunitati() {
+        Map<Long, List<Long>> adj = buildAdjList();
+        Set<Long> visited = new HashSet<>();
+        List<List<Long>> comunitati = new ArrayList<>();
 
         adj.keySet().stream()
-                .filter(email -> !visited.contains(email))
-                .forEach(email -> {
-                    List<String> component = new ArrayList<>();
-                    dfsComponent(email, adj, visited, component);
+                .filter(id -> !visited.contains(id))
+                .forEach(id -> {
+                    List<Long> component = new ArrayList<>();
+                    dfsComponent(id, adj, visited, component);
                     comunitati.add(component);
                 });
 
@@ -66,7 +65,7 @@ public class ComunitatiService {
         return getComunitati().size();
     }
 
-    private int dfsLongestPath(String current, Map<String, List<String>> adj, Set<String> localVisited) {
+    private int dfsLongestPath(Long current, Map<Long, List<Long>> adj, Set<Long> localVisited) {
         localVisited.add(current);
 
         int maxLen = adj.getOrDefault(current, Collections.emptyList()).stream()
@@ -79,7 +78,7 @@ public class ComunitatiService {
         return maxLen;
     }
 
-    private int getMaxPathInComponent(List<String> component, Map<String, List<String>> adj) {
+    private int getMaxPathInComponent(List<Long> component, Map<Long, List<Long>> adj) {
         return component.stream()
                 .mapToInt(node -> dfsLongestPath(node, adj, new HashSet<>()))
                 .max()
@@ -87,12 +86,12 @@ public class ComunitatiService {
     }
 
     public List<Utilizator> getCeaMaiSociabilaComunitate() {
-        List<List<String>> comunitati = getComunitati();
+        List<List<Long>> comunitati = getComunitati();
         if (comunitati.isEmpty()) {
             return Collections.emptyList();
         }
 
-        Map<String, List<String>> adj = buildAdjList();
+        Map<Long, List<Long>> adj = buildAdjList();
 
         return comunitati.stream()
                 .max(Comparator.comparingInt(comp -> getMaxPathInComponent(comp, adj)))

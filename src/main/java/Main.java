@@ -24,9 +24,8 @@ public class Main {
         Validator<Prietenie> friendshipValidator = new PrietenieValidator();
 
         RepositoryFactory factory = new RepositoryFactory();
-        Repository<String, Utilizator> userRepo = factory.createUtilizatorRepository(userValidator);
-        Repository<Tuple<String, String>, Prietenie> friendshipRepo = factory.createPrietenieRepository(friendshipValidator);
-
+        Repository<Long, Utilizator> userRepo = factory.createUtilizatorRepository(userValidator);
+        Repository<Tuple<Long, Long>, Prietenie> friendshipRepo = factory.createPrietenieRepository(friendshipValidator);
         UtilizatorService utilizatorService = new UtilizatorService(userRepo, friendshipRepo);
         PrietenieService prietenieService = new PrietenieService(friendshipRepo, userRepo);
         ComunitatiService comunitatiService = new ComunitatiService(userRepo, friendshipRepo);

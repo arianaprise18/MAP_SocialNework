@@ -39,6 +39,6 @@ public final class CriteriiUtilizator {
      * @return predicate
      */
     public static Predicate<Utilizator> emailContine(String keyword) {
-        return user -> user.getId().toLowerCase().contains(keyword.toLowerCase());
+        return user -> user.getGmail().toLowerCase().contains(keyword.toLowerCase());
     }
 }
