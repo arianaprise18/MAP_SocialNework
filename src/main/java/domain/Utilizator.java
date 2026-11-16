@@ -1,23 +1,27 @@
 package domain;
 
+import java.util.Objects;
+
 /**
- * Entity representing a user identified uniquely by a Gmail address
+ * Represents a user in the social network with a database-generated {@link Long} ID.
  */
-public class Utilizator extends Entity<String> {
+public class Utilizator extends Entity<Long> {
+    private String gmail;
     private String firstName;
     private String lastName;
 
-    /**
-     * Constructs a Utilizator instance.
-     *
-     * @param gmail     unique Gmail address of the user
-     * @param firstName first name
-     * @param lastName  last name
-     */
     public Utilizator(String gmail, String firstName, String lastName) {
-        setId(gmail);
+        this.gmail = gmail;
         this.firstName = firstName;
         this.lastName = lastName;
+    }
+
+    public String getGmail() {
+        return gmail;
+    }
+
+    public void setGmail(String gmail) {
+        this.gmail = gmail;
     }
 
     public String getFirstName() {
@@ -38,10 +42,18 @@ public class Utilizator extends Entity<String> {
 
     @Override
     public String toString() {
-        return "Utilizator{" +
-                "gmail='" + getId() + '\'' +
-                ", firstName='" + firstName + '\'' +
-                ", lastName='" + lastName + '\'' +
-                '}';
+        return "Utilizator{id=" + getId() + ", gmail='" + gmail + "', firstName='" + firstName + "', lastName='" + lastName + "'}";
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Utilizator that)) return false;
+        return Objects.equals(getId(), that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(getId());
     }
 }

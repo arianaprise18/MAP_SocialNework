@@ -1,6 +1,5 @@
 package ui;
 
-import domain.Prietenie;
 import domain.Utilizator;
 import domain.validation.ValidationException;
 import repository.RepositoryException;
@@ -47,6 +46,8 @@ public class ConsoleUI {
                 } else {
                     System.out.println("Optiune invalida! Incercati din nou.");
                 }
+            } catch (NumberFormatException e) {
+                System.out.println("Eroare: ID-ul introdus trebuie sa fie un numar intreg valid!");
             } catch (ValidationException | ServiceException | RepositoryException | IllegalArgumentException e) {
                 System.out.println("Eroare: " + e.getMessage());
             }
@@ -75,33 +76,33 @@ public class ConsoleUI {
         String lastName = scanner.nextLine().trim();
 
         Utilizator saved = utilizatorService.save(gmail, firstName, lastName);
-        System.out.println("Utilizator salvat cu succes: " + saved);
+        System.out.println("Utilizator salvat cu succes! ID generat de baza de date: " + saved.getId());
     }
 
     private void uiRemoveUtilizator() {
-        System.out.print("Introduceti adresa de Gmail a utilizatorului de sters: ");
-        String gmail = scanner.nextLine().trim();
-        Utilizator deleted = utilizatorService.delete(gmail);
+        System.out.print("Introduceti ID-ul utilizatorului de sters: ");
+        Long id = Long.parseLong(scanner.nextLine().trim());
+        Utilizator deleted = utilizatorService.delete(id);
         System.out.println("Utilizatorul a fost sters: " + deleted);
     }
 
     private void uiAddPrietenie() {
-        System.out.print("Introduceti Gmail-ul primului utilizator: ");
-        String email1 = scanner.nextLine().trim();
-        System.out.print("Introduceti Gmail-ul celui de-al doilea utilizator: ");
-        String email2 = scanner.nextLine().trim();
+        System.out.print("Introduceti ID-ul primului utilizator: ");
+        Long id1 = Long.parseLong(scanner.nextLine().trim());
+        System.out.print("Introduceti ID-ul celui de-al doilea utilizator: ");
+        Long id2 = Long.parseLong(scanner.nextLine().trim());
 
-        prietenieService.save(email1, email2);
+        prietenieService.save(id1, id2);
         System.out.println("Prietenie adaugata cu succes!");
     }
 
     private void uiRemovePrietenie() {
-        System.out.print("Introduceti Gmail-ul primului utilizator: ");
-        String email1 = scanner.nextLine().trim();
-        System.out.print("Introduceti Gmail-ul celui de-al doilea utilizator: ");
-        String email2 = scanner.nextLine().trim();
+        System.out.print("Introduceti ID-ul primului utilizator: ");
+        Long id1 = Long.parseLong(scanner.nextLine().trim());
+        System.out.print("Introduceti ID-ul celui de-al doilea utilizator: ");
+        Long id2 = Long.parseLong(scanner.nextLine().trim());
 
-        prietenieService.delete(email1, email2);
+        prietenieService.delete(id1, id2);
         System.out.println("Prietenie stearsa cu succes!");
     }
 

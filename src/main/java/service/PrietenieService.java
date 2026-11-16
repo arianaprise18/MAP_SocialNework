@@ -5,25 +5,23 @@ import domain.Tuple;
 import domain.Utilizator;
 import repository.Repository;
 
-import java.util.Optional;
+public class PrietenieService implements Service<Tuple<Long, Long>, Prietenie> {
+    private final Repository<Tuple<Long, Long>, Prietenie> prietenieRepo;
+    private final Repository<Long, Utilizator> utilizatorRepo;
 
-public class PrietenieService implements Service<Tuple<String, String>, Prietenie> {
-    private final Repository<Tuple<String, String>, Prietenie> prietenieRepo;
-    private final Repository<String, Utilizator> utilizatorRepo;
-
-    public PrietenieService(Repository<Tuple<String, String>, Prietenie> prietenieRepo,
-                            Repository<String, Utilizator> utilizatorRepo) {
+    public PrietenieService(Repository<Tuple<Long, Long>, Prietenie> prietenieRepo,
+                            Repository<Long, Utilizator> utilizatorRepo) {
         this.prietenieRepo = prietenieRepo;
         this.utilizatorRepo = utilizatorRepo;
     }
 
-    public Prietenie save(String email1, String email2) {
-        utilizatorRepo.findOne(email1)
-                .orElseThrow(() -> new ServiceException("Utilizatorul " + email1 + " nu exista in sistem!"));
-        utilizatorRepo.findOne(email2)
-                .orElseThrow(() -> new ServiceException("Utilizatorul " + email2 + " nu exista in sistem!"));
+    public Prietenie save(Long id1, Long id2) {
+        utilizatorRepo.findOne(id1)
+                .orElseThrow(() -> new ServiceException("Utilizatorul cu ID-ul " + id1 + " nu exista in sistem!"));
+        utilizatorRepo.findOne(id2)
+                .orElseThrow(() -> new ServiceException("Utilizatorul cu ID-ul " + id2 + " nu exista in sistem!"));
 
-        Prietenie friendship = new Prietenie(email1, email2);
+        Prietenie friendship = new Prietenie(id1, id2);
         if (prietenieRepo.save(friendship).isPresent()) {
             throw new ServiceException("Relatia de prietenie exista deja!");
         }
@@ -31,14 +29,14 @@ public class PrietenieService implements Service<Tuple<String, String>, Prieteni
     }
 
     @Override
-    public Prietenie delete(Tuple<String, String> id) {
+    public Prietenie delete(Tuple<Long, Long> id) {
         return prietenieRepo.delete(id)
                 .orElseThrow(() -> new ServiceException("Relatia de prietenie nu exista!"));
     }
 
-    public Prietenie delete(String email1, String email2) {
-        String first = email1.compareTo(email2) <= 0 ? email1 : email2;
-        String second = email1.compareTo(email2) <= 0 ? email2 : email1;
+    public Prietenie delete(Long id1, Long id2) {
+        Long first = Math.min(id1, id2);
+        Long second = Math.max(id1, id2);
         return delete(new Tuple<>(first, second));
     }
 

@@ -6,17 +6,16 @@ import domain.Utilizator;
 import repository.Repository;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
-public class UtilizatorService implements Service<String, Utilizator> {
-    private final Repository<String, Utilizator> utilizatorRepo;
-    private final Repository<Tuple<String, String>, Prietenie> prietenieRepo;
+public class UtilizatorService implements Service<Long, Utilizator> {
+    private final Repository<Long, Utilizator> utilizatorRepo;
+    private final Repository<Tuple<Long, Long>, Prietenie> prietenieRepo;
 
-    public UtilizatorService(Repository<String, Utilizator> utilizatorRepo,
-                             Repository<Tuple<String, String>, Prietenie> prietenieRepo) {
+    public UtilizatorService(Repository<Long, Utilizator> utilizatorRepo,
+                             Repository<Tuple<Long, Long>, Prietenie> prietenieRepo) {
         this.utilizatorRepo = utilizatorRepo;
         this.prietenieRepo = prietenieRepo;
     }
@@ -24,24 +23,24 @@ public class UtilizatorService implements Service<String, Utilizator> {
     public Utilizator save(String gmail, String firstName, String lastName) {
         Utilizator user = new Utilizator(gmail, firstName, lastName);
         if (utilizatorRepo.save(user).isPresent()) {
-            throw new ServiceException("Exista deja un utilizator inregistrat cu adresa de Gmail: " + gmail);
+            throw new ServiceException("Utilizatorul nu a putut fi salvat!");
         }
         return user;
     }
 
     @Override
-    public Utilizator delete(String gmail) {
-        Utilizator user = utilizatorRepo.findOne(gmail)
-                .orElseThrow(() -> new ServiceException("Utilizatorul cu adresa de Gmail specificata nu exista!"));
+    public Utilizator delete(Long id) {
+        Utilizator user = utilizatorRepo.findOne(id)
+                .orElseThrow(() -> new ServiceException("Utilizatorul cu ID-ul specificat nu exista!"));
 
-        List<Tuple<String, String>> friendTuples = StreamSupport.stream(prietenieRepo.findAll().spliterator(), false)
-                .filter(p -> p.getIdUser1().equalsIgnoreCase(gmail) || p.getIdUser2().equalsIgnoreCase(gmail))
+        List<Tuple<Long, Long>> friendTuples = StreamSupport.stream(prietenieRepo.findAll().spliterator(), false)
+                .filter(p -> p.getIdUser1().equals(id) || p.getIdUser2().equals(id))
                 .map(Prietenie::getId)
                 .collect(Collectors.toList());
 
         friendTuples.forEach(prietenieRepo::delete);
 
-        return utilizatorRepo.delete(gmail).orElse(user);
+        return utilizatorRepo.delete(id).orElse(user);
     }
 
     @Override

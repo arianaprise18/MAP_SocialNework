@@ -3,46 +3,38 @@ package domain;
 import java.time.LocalDateTime;
 
 /**
- * Entity representing a friendship relationship between two users.
+ * Represents a bidirectional friendship between two users with ordered IDs (id1 < id2).
  */
-public class Prietenie extends Entity<Tuple<String, String>> {
-    private final LocalDateTime date;
+public class Prietenie extends Entity<Tuple<Long, Long>> {
+    private final LocalDateTime friendsFrom;
 
-    /**
-     * Constructs a Prietenie with the current date and time.
-     *
-     * @param email1 Gmail of first user
-     * @param email2 Gmail of second user
-     */
-    public Prietenie(String email1, String email2) {
-        this(email1, email2, LocalDateTime.now());
+    public Prietenie(Long id1, Long id2) {
+        this(id1, id2, LocalDateTime.now());
     }
 
-    public Prietenie(String email1, String email2, LocalDateTime date) {
-        String first = email1.compareTo(email2) <= 0 ? email1 : email2;
-        String second = email1.compareTo(email2) <= 0 ? email2 : email1;
-        setId(new Tuple<>(first, second));
-        this.date = date;
+    public Prietenie(Long id1, Long id2, LocalDateTime friendsFrom) {
+        if (id1 < id2) {
+            setId(new Tuple<>(id1, id2));
+        } else {
+            setId(new Tuple<>(id2, id1));
+        }
+        this.friendsFrom = friendsFrom;
     }
 
-    public String getIdUser1() {
+    public Long getIdUser1() {
         return getId().getLeft();
     }
 
-    public String getIdUser2() {
+    public Long getIdUser2() {
         return getId().getRight();
     }
 
-    public LocalDateTime getDate() {
-        return date;
+    public LocalDateTime getFriendsFrom() {
+        return friendsFrom;
     }
 
     @Override
     public String toString() {
-        return "Prietenie{" +
-                "u1='" + getIdUser1() + '\'' +
-                ", u2='" + getIdUser2() + '\'' +
-                ", date=" + date +
-                '}';
+        return "Prietenie{id1=" + getIdUser1() + ", id2=" + getIdUser2() + ", friendsFrom=" + friendsFrom + "}";
     }
 }

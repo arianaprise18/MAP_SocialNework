@@ -11,3 +11,4 @@ resource-files/
 script-files/
 *.js
 element-list
+src/main/resources/config.properties
