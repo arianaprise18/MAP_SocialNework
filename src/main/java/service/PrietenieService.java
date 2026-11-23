@@ -3,7 +3,10 @@ package service;
 import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
+import repository.PrietenieDbRepository;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 public class PrietenieService implements Service<Tuple<Long, Long>, Prietenie> {
     private final Repository<Tuple<Long, Long>, Prietenie> prietenieRepo;
@@ -43,5 +46,30 @@ public class PrietenieService implements Service<Tuple<Long, Long>, Prietenie> {
     @Override
     public Iterable<Prietenie> findAll() {
         return prietenieRepo.findAll();
+    }
+
+    /**
+     * Retrieves a single page of friends for the specified user.
+     *
+     * @param userId   the ID of the user whose friends are retrieved
+     * @param pageable pagination parameters (pageNumber and pageSize)
+     * @return a {@link Page} of {@link Utilizator} friends
+     * @throws IllegalArgumentException if userId is null or pageable bounds are invalid
+     * @throws ServiceException         if the user does not exist or pagination is unsupported
+     */
+    public Page<Utilizator> findFriendsOnPage(Long userId, Pageable pageable) {
+        if (userId == null) {
+            throw new IllegalArgumentException("ID-ul utilizatorului nu poate fi null!");
+        }
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() <= 0) {
+            throw new IllegalArgumentException("Parametrii de paginare sunt invalizi!");
+        }
+        utilizatorRepo.findOne(userId)
+                .orElseThrow(() -> new ServiceException("Utilizatorul cu ID-ul " + userId + " nu exista in sistem!"));
+
+        if (prietenieRepo instanceof PrietenieDbRepository dbRepo) {
+            return dbRepo.findFriendsOnPage(userId, pageable);
+        }
+        throw new ServiceException("Paginarea prietenilor este suportata doar pentru repository.type=DATABASE!");
     }
 }

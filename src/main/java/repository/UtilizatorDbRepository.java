@@ -2,8 +2,8 @@ package repository;
 
 import domain.Utilizator;
 import domain.validation.Validator;
-import repository.Repository;
-import repository.RepositoryException;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -11,9 +11,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * JDBC Repository implementation for {@link Utilizator} entities backed by PostgreSQL.
+ * JDBC Repository implementation for {@link Utilizator} entities backed by PostgreSQL,
+ * supporting paginated retrieval.
  */
-public class UtilizatorDbRepository implements Repository<Long, Utilizator> {
+public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator> {
     private final String url;
     private final String username;
     private final String password;
@@ -73,6 +74,59 @@ public class UtilizatorDbRepository implements Repository<Long, Utilizator> {
             return users;
         } catch (SQLException e) {
             throw new RepositoryException("Database error while retrieving users: " + e.getMessage(), e);
+        }
+    }
+
+    private int count(Connection connection) throws SQLException {
+        String sql = "SELECT COUNT(*) AS total FROM users";
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt("total") : 0;
+        }
+    }
+
+    private List<Utilizator> findAllOnPage(Connection connection, Pageable pageable) throws SQLException {
+        List<Utilizator> usersOnPage = new ArrayList<>();
+        String sql = "SELECT id, gmail, first_name, last_name FROM users ORDER BY id LIMIT ? OFFSET ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, pageable.getPageSize());
+            ps.setInt(2, pageable.getPageSize() * pageable.getPageNumber());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Utilizator user = new Utilizator(
+                            rs.getString("gmail"),
+                            rs.getString("first_name"),
+                            rs.getString("last_name")
+                    );
+                    user.setId(rs.getLong("id"));
+                    usersOnPage.add(user);
+                }
+            }
+        }
+        return usersOnPage;
+    }
+
+    /**
+     * Retrieves a page of users ordered by ID using SQL {@code LIMIT} and {@code OFFSET}.
+     *
+     * @param pageable pagination parameters (pageNumber and pageSize)
+     * @return a {@link Page} of {@link Utilizator} entities and total user count
+     * @throws IllegalArgumentException if pageable is null or has invalid values
+     * @throws RepositoryException      if a database access error occurs
+     */
+    @Override
+    public Page<Utilizator> findAllOnPage(Pageable pageable) {
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() <= 0) {
+            throw new IllegalArgumentException("Invalid pagination parameters!");
+        }
+        try (Connection connection = DriverManager.getConnection(url, username, password)) {
+            int totalUsers = count(connection);
+            List<Utilizator> usersOnPage = totalUsers > 0
+                    ? findAllOnPage(connection, pageable)
+                    : new ArrayList<>();
+            return new Page<>(usersOnPage, totalUsers);
+        } catch (SQLException e) {
+            throw new RepositoryException("Database error while retrieving paginated users: " + e.getMessage(), e);
         }
     }
 

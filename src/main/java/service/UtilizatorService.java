@@ -3,7 +3,10 @@ package service;
 import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
+import repository.PagingRepository;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -50,5 +53,23 @@ public class UtilizatorService implements Service<Long, Utilizator> {
 
     public List<Utilizator> filterUsers(Predicate<Utilizator> predicate) {
         return utilizatorRepo.findAll(predicate);
+    }
+
+    /**
+     * Retrieves a single page of users.
+     *
+     * @param pageable pagination parameters (pageNumber and pageSize)
+     * @return a {@link Page} of {@link Utilizator} entities
+     * @throws IllegalArgumentException if pageable has invalid bounds
+     * @throws ServiceException         if the active repository does not support pagination
+     */
+    public Page<Utilizator> findAllOnPage(Pageable pageable) {
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() <= 0) {
+            throw new IllegalArgumentException("Parametrii de paginare sunt invalizi!");
+        }
+        if (utilizatorRepo instanceof PagingRepository<Long, Utilizator> pagingRepo) {
+            return pagingRepo.findAllOnPage(pageable);
+        }
+        throw new ServiceException("Paginarea este suportata doar pentru repository.type=DATABASE!");
     }
 }

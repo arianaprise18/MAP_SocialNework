@@ -2,7 +2,10 @@ package repository;
 
 import domain.Prietenie;
 import domain.Tuple;
+import domain.Utilizator;
 import domain.validation.Validator;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -11,7 +14,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * JDBC Repository implementation for {@link Prietenie} entities backed by PostgreSQL.
+ * JDBC Repository implementation for {@link Prietenie} entities backed by PostgreSQL,
+ * supporting paginated retrieval of a user's friends.
  */
 public class PrietenieDbRepository implements Repository<Tuple<Long, Long>, Prietenie> {
     private final String url;
@@ -67,6 +71,75 @@ public class PrietenieDbRepository implements Repository<Tuple<Long, Long>, Prie
             return friendships;
         } catch (SQLException e) {
             throw new RepositoryException("Database error while retrieving friendships: " + e.getMessage(), e);
+        }
+    }
+
+    private int countFriends(Connection connection, Long userId) throws SQLException {
+        String sql = "SELECT COUNT(*) AS total FROM friendships WHERE id1 = ? OR id2 = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setLong(2, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt("total") : 0;
+            }
+        }
+    }
+
+    /**
+     * Retrieves a single page of friends for a given user using a single SQL {@code JOIN} query
+     * with {@code LIMIT} and {@code OFFSET}.
+     *
+     * @param userId   the ID of the user whose friends are queried
+     * @param pageable pagination parameters (pageNumber and pageSize)
+     * @return a {@link Page} of {@link Utilizator} friends and total friend count
+     * @throws IllegalArgumentException if userId is null or pageable parameters are invalid
+     * @throws RepositoryException      if a database access error occurs
+     */
+    public Page<Utilizator> findFriendsOnPage(Long userId, Pageable pageable) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID must not be null!");
+        }
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() <= 0) {
+            throw new IllegalArgumentException("Invalid pagination parameters!");
+        }
+
+        String sql = """
+                SELECT u.id, u.gmail, u.first_name, u.last_name
+                FROM friendships f
+                JOIN users u ON u.id = CASE WHEN f.id1 = ? THEN f.id2 ELSE f.id1 END
+                WHERE f.id1 = ? OR f.id2 = ?
+                ORDER BY u.id
+                LIMIT ? OFFSET ?
+                """;
+
+        try (Connection connection = DriverManager.getConnection(url, username, password)) {
+            int totalFriends = countFriends(connection, userId);
+            List<Utilizator> friendsOnPage = new ArrayList<>();
+
+            if (totalFriends > 0) {
+                try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                    ps.setLong(1, userId);
+                    ps.setLong(2, userId);
+                    ps.setLong(3, userId);
+                    ps.setInt(4, pageable.getPageSize());
+                    ps.setInt(5, pageable.getPageSize() * pageable.getPageNumber());
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            Utilizator friend = new Utilizator(
+                                    rs.getString("gmail"),
+                                    rs.getString("first_name"),
+                                    rs.getString("last_name")
+                            );
+                            friend.setId(rs.getLong("id"));
+                            friendsOnPage.add(friend);
+                        }
+                    }
+                }
+            }
+            return new Page<>(friendsOnPage, totalFriends);
+        } catch (SQLException e) {
+            throw new RepositoryException("Database error while retrieving paginated friends: " + e.getMessage(), e);
         }
     }
 

@@ -3,7 +3,7 @@ package domain;
 import java.time.LocalDateTime;
 
 /**
- * Represents a bidirectional friendship between two users with ordered IDs (id1 < id2).
+ * Represents a bidirectional friendship between two users with ordered IDs
  */
 public class Prietenie extends Entity<Tuple<Long, Long>> {
     private final LocalDateTime friendsFrom;

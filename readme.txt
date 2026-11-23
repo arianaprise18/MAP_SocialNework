@@ -1,13 +1,25 @@
-Laborator 5 - Persistenta in baza de date PostgreSQL (JDBC)
+Laborator 6 - Paginare in PostgreSQL (Retea de socializare)
 
-1. Justificare ON DELETE CASCADE vs. stergere explicita in service:
-Pentru gestionarea stergerii prieteniilor la eliminarea unui utilizator am optat pentru constrangerea ON DELETE CASCADE la nivel de chei straine (fk_user1, fk_user2) in tabela friendships.
-Avantaje:
-- Integritate referentiala garantata atomic de sistemul de gestiune al bazelor de date (SGBD), eliminand riscul aparitiei inregistrarilor orfane chiar si in cazul unei intreruperi de conexiune intre doua interogari.
-- Performanta superioara (o singura operatie DELETE in baza de date in loc de multiple interogari din aplicatie).
-Totusi, pentru a pastra compatibilitatea si atunci cand aplicatia ruleaza in modurile MEMORY sau FILE (unde nu exista motor SQL), metoda delete din UtilizatorService curata si prieteniile din repository-ul activ inainte de stergerea utilizatorului.
 
-2. Securitate si configurare:
-- Toate interogarile JDBC utilizeaza PreparedStatement cu parametri pozitionali (?), prevenind atacurile de tip SQL Injection.
-- Resursele JDBC (Connection, PreparedStatement, ResultSet) sunt gestionate exclusiv prin try-with-resources.
-- Fisierul config.properties (ce contine credentialele reale) este exclus din versionare prin .gitignore, fiind furnizat sablonul config.example.properties.
+
+In cadrul acestui laborator am adaugat functionalitatea de paginare la nivel de baza de date (pentru modul repository.type=DATABASE) atat pentru lista utilizatorilor, cat si pentru lista prietenilor unui utilizator.
+
+
+
+1. Pachetul util.paging si interfata PagingRepository
+
+Am creat pachetul util.paging cu clasele Pageable (care retine pageNumber numerotat de la 0 si pageSize, validand pageNumber >= 0 si pageSize > 0 prin IllegalArgumentException) si Page<E> (care incapsuleaza elementele paginii curente si numarul total de elemente). In pachetul repository am adaugat interfata PagingRepository<ID, E>, care extinde Repository<ID, E> cu metoda findAllOnPage(Pageable pageable).
+
+
+
+2. Paginarea in SQL (JDBC)
+
+In UtilizatorDbRepository am implementat PagingRepository<Long, Utilizator>, executand pe aceeasi conexiune JDBC interogarile SELECT COUNT(*) si SELECT ... ORDER BY id LIMIT ? OFFSET ?.
+
+In PrietenieDbRepository am adaugat metoda findFriendsOnPage(Long userId, Pageable pageable), care determina totalul prietenilor si extrage pagina ceruta printr-un singur SELECT cu JOIN users (folosind CASE WHEN f.id1 = ? THEN f.id2 ELSE f.id1 END), filtrat cu WHERE f.id1 = ? OR f.id2 = ? si paginat in SQL prin ORDER BY u.id LIMIT ? OFFSET ?.
+
+
+
+3. Configurare, Service si Interfata Consola
+
+Dimensiunea paginii este configurata prin proprietatea page.size din config.properties si citita prin metoda getPageSize() din RepositoryFactory. Stratul de servicii (UtilizatorService si PrietenieService) valideaza parametrii si deleaga cererile catre repository-urile JDBC fara a contine cod SQL, iar ConsoleUI afiseaza rezultatele pe pagini in formatul Pagina x din y, cu navigare inainte (n), inapoi (p) si revenire la meniu (q).

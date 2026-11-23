@@ -86,4 +86,23 @@ public class RepositoryFactory {
                 .map(creator -> creator.apply(validator))
                 .orElseThrow(() -> new RepositoryException("Tip de persistenta nesuportat: " + repoType));
     }
+
+    /**
+     * Reads the configured page size from {@code config.properties}.
+     *
+     * @return the positive page size
+     * @throws IllegalArgumentException if {@code page.size} is missing, not an integer, or &lt;= 0
+     */
+    public int getPageSize() {
+        String raw = getRequiredProperty("page.size");
+        try {
+            int size = Integer.parseInt(raw);
+            if (size <= 0) {
+                throw new IllegalArgumentException("Proprietatea page.size trebuie sa fie > 0!");
+            }
+            return size;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Proprietatea page.size trebuie sa fie un numar intreg valid!", e);
+        }
+    }
 }
