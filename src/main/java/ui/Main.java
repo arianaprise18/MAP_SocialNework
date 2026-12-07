@@ -1,3 +1,5 @@
+package ui;
+
 import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
@@ -10,7 +12,6 @@ import repository.RepositoryFactory;
 import service.ComunitatiService;
 import service.PrietenieService;
 import service.UtilizatorService;
-import ui.ConsoleUI;
 
 /**
  * Application entry point configuring validators, repositories, services, and the paginated console UI.

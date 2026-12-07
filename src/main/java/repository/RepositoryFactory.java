@@ -5,7 +5,7 @@ import domain.Tuple;
 import domain.Utilizator;
 import domain.validation.Validator;
 
-
+import domain.CererePrietenie;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.EnumMap;
@@ -104,5 +104,22 @@ public class RepositoryFactory {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Proprietatea page.size trebuie sa fie un numar intreg valid!", e);
         }
+    }
+
+    /**
+     * Creates a JDBC repository for {@link CererePrietenie} entities.
+     *
+     * @param validator validator for friend requests
+     * @return configured {@link CererePrietenieDbRepository}
+     */
+    public Repository<Long, CererePrietenie> createCererePrietenieRepository(Validator<CererePrietenie> validator) {
+        String type = getRequiredProperty("repository.type").toUpperCase();
+        if (!"DATABASE".equals(type)) {
+            throw new IllegalArgumentException("Cererile de prietenie necesita repository.type=DATABASE!");
+        }
+        String url = getRequiredProperty("db.url");
+        String user = getRequiredProperty("db.user");
+        String password = getRequiredProperty("db.password");
+        return new CererePrietenieDbRepository(url, user, password, validator);
     }
 }

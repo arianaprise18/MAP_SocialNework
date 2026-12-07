@@ -181,24 +181,30 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
 
     @Override
     public Optional<Utilizator> update(Utilizator entity) {
-        if (entity == null || entity.getId() == null) {
-            throw new IllegalArgumentException("Entity and ID must not be null!");
+        if (entity == null) {
+            throw new IllegalArgumentException("Utilizatorul nu poate fi null!");
+        }
+        if (entity.getId() == null) {
+            throw new IllegalArgumentException("ID-ul utilizatorului nu poate fi null!");
         }
         validator.validate(entity);
-
         String sql = "UPDATE users SET gmail = ?, first_name = ?, last_name = ? WHERE id = ?";
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement ps = connection.prepareStatement(sql)) {
-
             ps.setString(1, entity.getGmail());
             ps.setString(2, entity.getFirstName());
             ps.setString(3, entity.getLastName());
             ps.setLong(4, entity.getId());
-
-            int affectedRows = ps.executeUpdate();
-            return affectedRows == 0 ? Optional.of(entity) : Optional.empty();
+            int affected = ps.executeUpdate();
+            if (affected == 0) {
+                return Optional.of(entity);
+            }
+            return Optional.empty();
         } catch (SQLException e) {
-            throw new RepositoryException("Database error while updating user: " + e.getMessage(), e);
+            if ("23505".equals(e.getSQLState())) {
+                throw new RepositoryException("Exista deja un utilizator cu adresa de Gmail: " + entity.getGmail(), e);
+            }
+            throw new RepositoryException("Eroare la actualizarea utilizatorului: " + e.getMessage(), e);
         }
     }
 }

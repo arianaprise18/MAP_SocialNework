@@ -7,55 +7,125 @@ import repository.PrietenieDbRepository;
 import repository.Repository;
 import util.paging.Page;
 import util.paging.Pageable;
+import utils.events.ChangeEventType;
+import utils.events.EntityChangeEvent;
+import utils.observer.Observable;
+import utils.observer.Observer;
 
-public class PrietenieService implements Service<Tuple<Long, Long>, Prietenie> {
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Service managing {@link Prietenie} operations, paginated friend queries, and observer notifications.
+ */
+public class PrietenieService implements Observable<EntityChangeEvent> {
     private final Repository<Tuple<Long, Long>, Prietenie> prietenieRepo;
     private final Repository<Long, Utilizator> utilizatorRepo;
+    private final List<Observer<EntityChangeEvent>> observers = new ArrayList<>();
 
+    /**
+     * Constructs the friendship service with the required repositories.
+     *
+     * @param prietenieRepo  repository persisting friendships
+     * @param utilizatorRepo repository verifying users
+     */
     public PrietenieService(Repository<Tuple<Long, Long>, Prietenie> prietenieRepo,
                             Repository<Long, Utilizator> utilizatorRepo) {
         this.prietenieRepo = prietenieRepo;
         this.utilizatorRepo = utilizatorRepo;
     }
 
+    /**
+     * Creates and persists a friendship between two users, then notifies registered observers.
+     *
+     * @param id1 first user ID
+     * @param id2 second user ID
+     * @return saved friendship entity
+     */
     public Prietenie save(Long id1, Long id2) {
+        if (id1 == null || id2 == null) {
+            throw new IllegalArgumentException("ID-urile utilizatorilor nu pot fi null!");
+        }
+        if (id1.equals(id2)) {
+            throw new ServiceException("Un utilizator nu poate fi prieten cu sine insusi!");
+        }
         utilizatorRepo.findOne(id1)
                 .orElseThrow(() -> new ServiceException("Utilizatorul cu ID-ul " + id1 + " nu exista in sistem!"));
         utilizatorRepo.findOne(id2)
                 .orElseThrow(() -> new ServiceException("Utilizatorul cu ID-ul " + id2 + " nu exista in sistem!"));
 
-        Prietenie friendship = new Prietenie(id1, id2);
-        if (prietenieRepo.save(friendship).isPresent()) {
-            throw new ServiceException("Relatia de prietenie exista deja!");
+        long min = Math.min(id1, id2);
+        long max = Math.max(id1, id2);
+        Tuple<Long, Long> friendshipId = new Tuple<>(min, max);
+
+        if (prietenieRepo.findOne(friendshipId).isPresent()) {
+            throw new ServiceException("Prietenia dintre utilizatorii " + min + " si " + max + " exista deja!");
         }
-        return friendship;
+
+        Prietenie prietenie = new Prietenie(min, max);
+        prietenie.setId(friendshipId);
+        Optional<Prietenie> existing = prietenieRepo.save(prietenie);
+        if (existing.isPresent()) {
+            throw new ServiceException("Prietenia exista deja in sistem!");
+        }
+        notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, prietenie));
+        return prietenie;
     }
 
-    @Override
-    public Prietenie delete(Tuple<Long, Long> id) {
-        return prietenieRepo.delete(id)
-                .orElseThrow(() -> new ServiceException("Relatia de prietenie nu exista!"));
-    }
-
+    /**
+     * Deletes the friendship between two users and notifies registered observers.
+     *
+     * @param id1 first user ID
+     * @param id2 second user ID
+     * @return deleted friendship entity
+     */
     public Prietenie delete(Long id1, Long id2) {
-        Long first = Math.min(id1, id2);
-        Long second = Math.max(id1, id2);
-        return delete(new Tuple<>(first, second));
+        if (id1 == null || id2 == null) {
+            throw new IllegalArgumentException("ID-urile utilizatorilor nu pot fi null!");
+        }
+        long min = Math.min(id1, id2);
+        long max = Math.max(id1, id2);
+        Tuple<Long, Long> friendshipId = new Tuple<>(min, max);
+
+        Prietenie deleted = prietenieRepo.delete(friendshipId)
+                .orElseThrow(() -> new ServiceException(
+                        "Prietenia dintre utilizatorii " + min + " si " + max + " nu exista!"));
+        notifyObservers(new EntityChangeEvent(ChangeEventType.DELETE, deleted));
+        return deleted;
     }
 
-    @Override
+    /**
+     * Checks whether two users are already friends.
+     *
+     * @param id1 first user ID
+     * @param id2 second user ID
+     * @return {@code true} if the friendship exists
+     */
+    public boolean areFriends(Long id1, Long id2) {
+        if (id1 == null || id2 == null) {
+            return false;
+        }
+        long min = Math.min(id1, id2);
+        long max = Math.max(id1, id2);
+        return prietenieRepo.findOne(new Tuple<>(min, max)).isPresent();
+    }
+
+    /**
+     * Returns all friendships in the system.
+     *
+     * @return iterable collection of friendships
+     */
     public Iterable<Prietenie> findAll() {
         return prietenieRepo.findAll();
     }
 
     /**
-     * Retrieves a single page of friends for the specified user.
+     * Retrieves a single page of friends for the specified user from the database repository.
      *
-     * @param userId   the ID of the user whose friends are retrieved
-     * @param pageable pagination parameters (pageNumber and pageSize)
-     * @return a {@link Page} of {@link Utilizator} friends
-     * @throws IllegalArgumentException if userId is null or pageable bounds are invalid
-     * @throws ServiceException         if the user does not exist or pagination is unsupported
+     * @param userId   target user ID
+     * @param pageable pagination parameters
+     * @return page containing friends on the requested page and total friend count
      */
     public Page<Utilizator> findFriendsOnPage(Long userId, Pageable pageable) {
         if (userId == null) {
@@ -71,5 +141,20 @@ public class PrietenieService implements Service<Tuple<Long, Long>, Prietenie> {
             return dbRepo.findFriendsOnPage(userId, pageable);
         }
         throw new ServiceException("Paginarea prietenilor este suportata doar pentru repository.type=DATABASE!");
+    }
+
+    @Override
+    public void addObserver(Observer<EntityChangeEvent> observer) {
+        observers.add(observer);
+    }
+
+    @Override
+    public void removeObserver(Observer<EntityChangeEvent> observer) {
+        observers.remove(observer);
+    }
+
+    @Override
+    public void notifyObservers(EntityChangeEvent event) {
+        observers.forEach(observer -> observer.update(event));
     }
 }
