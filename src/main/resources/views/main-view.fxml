@@ -16,6 +16,7 @@
             <Label text="Retea de Socializare" styleClass="title"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="currentUserLabel" text="Utilizator curent: selectati un rand din tabel" styleClass="muted"/>
+            <Button text="Rapoarte" styleClass="primary" onAction="#onOpenReports"/>
         </HBox>
     </top>
 

@@ -23,6 +23,7 @@ import javafx.util.StringConverter;
 import repository.RepositoryException;
 import service.CererePrietenieService;
 import service.PrietenieService;
+import service.RaportService;
 import service.ServiceException;
 import service.UtilizatorService;
 import util.paging.Page;
@@ -38,7 +39,7 @@ import java.util.Optional;
 
 /**
  * Main GUI controller handling paginated users, paginated friends of the current user,
- * and friend requests, automatically refreshing via the {@link Observer} pattern.
+ * friend requests, and launching the reports window, automatically refreshing via {@link Observer}.
  */
 public class MainController implements Observer<EntityChangeEvent> {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -114,6 +115,7 @@ public class MainController implements Observer<EntityChangeEvent> {
     private UtilizatorService utilizatorService;
     private PrietenieService prietenieService;
     private CererePrietenieService cererePrietenieService;
+    private RaportService raportService;
     private int pageSize;
 
     private int usersPageNumber = 0;
@@ -175,15 +177,18 @@ public class MainController implements Observer<EntityChangeEvent> {
      * @param utilizatorService      user service
      * @param prietenieService       friendship service
      * @param cererePrietenieService friend request service
+     * @param raportService          reports service
      * @param pageSize               number of rows per page
      */
     public void setServices(UtilizatorService utilizatorService,
                             PrietenieService prietenieService,
                             CererePrietenieService cererePrietenieService,
+                            RaportService raportService,
                             int pageSize) {
         this.utilizatorService = utilizatorService;
         this.prietenieService = prietenieService;
         this.cererePrietenieService = cererePrietenieService;
+        this.raportService = raportService;
         this.pageSize = pageSize;
 
         utilizatorService.addObserver(this);
@@ -478,12 +483,37 @@ public class MainController implements Observer<EntityChangeEvent> {
         }
         try {
             cererePrietenieService.respondToRequest(selectedRequest.getId(), currentUser.getId(), newStatus);
-            String msg = newStatus == StatusCerere.APPROVED
-                    ? "Cererea a fost aprobata si prietenia a fost salvata!"
-                    : "Cererea a fost respinsa (REJECTED).";
+            String msg;
+            if (newStatus == StatusCerere.APPROVED) {
+                msg = "Cererea a fost aprobata si prietenia a fost salvata!";
+            } else {
+                msg = "Cererea a fost respinsa (REJECTED).";
+            }
             MessageAlert.showInfoMessage(requestTable, "Raspuns inregistrat", msg);
         } catch (ValidationException | ServiceException | RepositoryException | IllegalArgumentException e) {
             MessageAlert.showErrorMessage(requestTable, "Actiune refuzata", e.getMessage());
+        }
+    }
+
+    /**
+     * Opens the modal Reports window for the currently selected user.
+     */
+    @FXML
+    private void onOpenReports() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/rapoarte-view.fxml"));
+            Stage dialog = new Stage();
+            dialog.setScene(new Scene(loader.load()));
+            RapoarteController controller = loader.getController();
+            controller.setService(raportService, currentUser);
+            Stage owner = (Stage) userTable.getScene().getWindow();
+            dialog.initOwner(owner);
+            dialog.initModality(Modality.WINDOW_MODAL);
+            dialog.setTitle("Rapoarte");
+            dialog.showAndWait();
+        } catch (IOException e) {
+            MessageAlert.showErrorMessage(userTable, "Eroare fereastra",
+                    "Nu s-a putut deschide fereastra de rapoarte: " + e.getMessage());
         }
     }
 

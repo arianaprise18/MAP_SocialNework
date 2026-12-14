@@ -92,3 +92,18 @@
 .dialog-pane .header-panel { -fx-background-color: -surface; }
 .dialog-pane .header-panel .label { -fx-font-size: 15px; -fx-font-weight: bold; }
 .dialog-pane > .content.label { -fx-text-fill: -text; }
+/* Tabs and charts in the reports window */
+.tab-pane .tab-header-area .tab-header-background { -fx-background-color: transparent; }
+.tab-pane .tab { -fx-background-color: -surface; -fx-background-radius: 8 8 0 0; }
+.tab-pane .tab:selected { -fx-background-color: -accent; }
+.tab-pane .tab .tab-label { -fx-text-fill: -text; }
+.chart-title, .axis-label, .chart-legend-item, .chart-pie-label { -fx-text-fill: -text; -fx-fill: -text; }
+.axis { -fx-tick-label-fill: -muted; }
+.chart-legend { -fx-background-color: transparent; }
+
+/* DatePicker & Spinner */
+.date-picker, .spinner { -fx-background-color: -surface; -fx-border-color: -border; -fx-border-radius: 6; }
+.date-picker .text-field, .spinner .text-field { -fx-background-color: -surface; -fx-text-fill: -text; }
+.date-picker .arrow-button, .spinner .increment-arrow-button, .spinner .decrement-arrow-button {
+    -fx-background-color: -surface-alt;
+}

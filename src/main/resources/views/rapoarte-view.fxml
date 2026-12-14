@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="controller.RapoarteController"
+            stylesheets="@style.css"
+            prefWidth="880" prefHeight="560">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+
+    <top>
+        <VBox spacing="4">
+            <padding><Insets bottom="12"/></padding>
+            <Label text="Rapoarte" styleClass="title"/>
+            <Label fx:id="currentUserLabel" styleClass="muted"/>
+        </VBox>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <!-- R1: Istoricul pe o perioada -->
+            <Tab text="R1: Istoric">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="De la" styleClass="muted"/>
+                        <DatePicker fx:id="fromPicker" prefWidth="140"/>
+                        <Label text="Pana la" styleClass="muted"/>
+                        <DatePicker fx:id="toPicker" prefWidth="140"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Genereaza" styleClass="primary" onAction="#onGenerateHistory"/>
+                    </HBox>
+                    <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                        <placeholder><Label text="Apasati Genereaza pentru a afisa istoricul"/></placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="histDateColumn" text="DATA"/>
+                            <TableColumn sortable="false" fx:id="histTypeColumn" text="TIP"/>
+                            <TableColumn sortable="false" fx:id="histPartnerColumn" text="PARTENER"/>
+                            <TableColumn sortable="false" fx:id="histDetailsColumn" text="DETALII / STATUS"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- R2: Top N utilizatori dupa numarul de prieteni -->
+            <Tab text="R2: Top N">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Top N" styleClass="muted"/>
+                        <Spinner fx:id="topSpinner" prefWidth="85"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Genereaza" styleClass="primary" onAction="#onGenerateTop"/>
+                    </HBox>
+                    <TableView fx:id="topTable" VBox.vgrow="ALWAYS">
+                        <placeholder><Label text="Apasati Genereaza pentru a afisa clasamentul"/></placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="topNameColumn" text="UTILIZATOR"/>
+                            <TableColumn sortable="false" fx:id="topGmailColumn" text="GMAIL"/>
+                            <TableColumn sortable="false" fx:id="topFriendsColumn" text="NR. PRIETENI"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- R3: Sugestii de prietenie -->
+            <Tab text="R3: Sugestii">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Prietenii prietenilor, ordonati descrescator dupa prietenii comuni" styleClass="muted"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Genereaza" styleClass="primary" onAction="#onGenerateSuggestions"/>
+                    </HBox>
+                    <TableView fx:id="suggestionsTable" VBox.vgrow="ALWAYS">
+                        <placeholder><Label text="Apasati Genereaza pentru a afisa sugestiile"/></placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="sugNameColumn" text="UTILIZATOR"/>
+                            <TableColumn sortable="false" fx:id="sugGmailColumn" text="GMAIL"/>
+                            <TableColumn sortable="false" fx:id="sugMutualColumn" text="PRIETENI COMUNI"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- R4: Statistici -->
+            <Tab text="R4: Statistici">
+                <VBox spacing="10">
+                    <padding><Insets top="12"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Cereri de prietenie pe status si prietenii noi pe luni" styleClass="muted"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Genereaza" styleClass="primary" onAction="#onGenerateStatistics"/>
+                    </HBox>
+                    <HBox spacing="10" VBox.vgrow="ALWAYS">
+                        <PieChart fx:id="statusChart" title="Cereri pe status" animated="false" HBox.hgrow="ALWAYS"/>
+                        <BarChart fx:id="monthChart" title="Prietenii noi pe luni" animated="false"
+                                  legendVisible="false" HBox.hgrow="ALWAYS">
+                            <xAxis><CategoryAxis label="Luna"/></xAxis>
+                            <yAxis><NumberAxis label="Prietenii" minorTickVisible="false"/></yAxis>
+                        </BarChart>
+                    </HBox>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>

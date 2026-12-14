@@ -11,6 +11,7 @@ module socialnetwork {
     exports app;
     exports controller;
     exports domain;
+    exports dto.report;
     exports domain.validation;
     exports repository;
     exports service;

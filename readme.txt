@@ -1,154 +1,133 @@
-RETEA DE SOCIALIZARE - LABORATORUL 7 (JavaFX GUI, MVC + Observer, Cereri de Prietenie)
+
+RETEA DE SOCIALIZARE - LABORATORUL 8 (Rapoarte cu Stream-uri, GUI TabPane, Mockito)
+
 1. DESCRIERE GENERALA
-Laboratorul 7 extinde aplicatia "Retea de socializare" din Laboratorul 6
 
-(persistenta PostgreSQL prin JDBC si paginare server-side cu LIMIT / OFFSET).
+---------------------
 
-Interfata consola (ConsoleUI) a fost inlocuita cu o interfata grafica JavaFX
+Laboratorul 8 se integreaza direct peste proiectul din Laboratorul 7 (JavaFX GUI,
 
-construita pe arhitectura MVC + Observer, iar aplicatia include acum sistemul
+MVC + Observer, PostgreSQL, paginare, cereri de prietenie), fara a adauga tabele
 
-complet de cereri de prietenie (PENDING, APPROVED, REJECTED).
+noi in baza de date. Aplicatia adauga un modul complet de rapoarte calculate la
 
-2. CONFIGURARE JAVAFX SI MODULE
+cerere cu Java Streams, o fereastra grafica dedicata (TabPane + grafice JavaFX)
 
-- build.gradle.kts: configurat pluginul "org.openjfx.javafxplugin" (version 0.1.0)
+si teste unitare JUnit 5 cu Mockito pentru CererePrietenieService.
 
-  cu modulele "javafx.controls" si "javafx.fxml", driverul PostgreSQL JDBC si
 
-  configuratia application (mainModule = "socialnetwork", mainClass = "app.StartApplication").
+2. RECORD-URI DTO (src/main/java/dto/report/)
 
-- src/main/java/module-info.java: defineste modulul "socialnetwork", dependentele
+Rezultatele rapoartelor sunt transmise catre GUI prin record-uri (nu prin Map-uri):
 
-  (javafx.controls, javafx.fxml, java.sql, org.postgresql.jdbc) si deschide pachetele
+- HistoryEntry(LocalDateTime date, String type, String partner, String details) - R1
 
-  necesare pentru reflectia JavaFX (app, controller catre javafx.fxml; domain catre
+- UserStat(Utilizator user, long nrPrieteni)                                    - R2
 
-  javafx.base pentru PropertyValueFactory).
+- FriendSuggestion(Utilizator user, long prieteniComuni)                        - R3
 
-- Ferestrele sunt definite declarativ in fisiere FXML (src/main/resources/views/):
+- StatusCount(StatusCerere status, long count)                                  - R4 (PieChart)
 
-  * main-view.fxml            - fereastra principala (utilizatori, prieteni, cereri)
+- MonthCount(YearMonth month, long friendships)                                 - R4 (BarChart)
 
-  * edit-utilizator-view.fxml - fereastra modala pentru adaugare / modificare utilizator
 
-  * style.css                 - tema vizuala JavaFX CSS
 
 
-3. ARHITECTURA (MVC + OBSERVER)
 
-- app.StartApplication: punctul de intrare JavaFX (extends Application). Creeaza
+3. RAPORTSERVICE & JAVA STREAMS (src/main/java/service/RaportService.java)
 
-  validatorii, repository-urile (prin RepositoryFactory), citeste page.size din
 
-  config.properties, construieste service-urile si le injecteaza in MainController
+- Service separat, instantiat in app.StartApplication alaturi de celelalte service-uri
 
-  prin metoda setter setServices(...).
+  si injectat in MainController.
 
-- Controllerele (MainController, EditUtilizatorController) apeleaza exclusiv
+- Toate rapoartele sunt calculate exclusiv cu Java Streams si collect (fara bucle si
 
-  stratul Service, fara cod SQL si fara acces direct la Repository.
+  fara forEach care adauga in liste exterioare).
 
-- Pattern-ul Observer (utils.observer, utils.events):
+- Pentru R2 si R3, prieteniile sunt incarcate o singura data si grupate intr-un
 
-  * Observable<E extends Event> si Observer<E extends Event>
+  Map<Long, Set<Long>> (utilizator -> prieteni) prin buildAdjacencyMap().
 
-  * Event, ChangeEventType (ADD, UPDATE, DELETE), EntityChangeEvent
 
-  * UtilizatorService, PrietenieService si CererePrietenieService implementeaza
 
-    Observable<EntityChangeEvent> si notifica observatorii la fiecare modificare.
+Rapoarte implementate:
 
-  * MainController implementeaza Observer<EntityChangeEvent>, se inregistreaza la
+- R1 (historyBetween): prieteniile create si cererile trimise/primite de utilizatorul
 
-    service-uri si reincarca automat ObservableList-urile (utilizatori, prieteni,
+  curent intr-o perioada (inclusiv), concatenate cu Stream.concat si sortate cronologic.
 
-    cereri primite, combo-box destinatari) la fiecare eveniment primit.
+- R2 (topUsersByFriends): top N utilizatori ordonati descrescator dupa numarul de
 
+  prieteni; la egalitate, ordonati alfabetic dupa nume si prenume.
 
+- R3 (friendSuggestions): prietenii prietenilor care nu sunt deja prieteni cu
 
-4. CERERI DE PRIETENIE (DOMAIN, SQL, REPOSITORY, SERVICE)
+  utilizatorul curent (excluzand utilizatorul insusi), ordonati descrescator dupa
 
-- Script SQL (sql/friend_requests.sql):
+  numarul de prieteni comuni (calculat cu flatMap + groupingBy + counting).
 
-  * Tabela friend_requests (id BIGSERIAL PRIMARY KEY, from_id, to_id, status, date)
+- R4 (requestsByStatus & friendshipsPerMonth): numarul de cereri pe fiecare status
 
-  * from_id si to_id sunt chei straine catre users(id) cu ON DELETE CASCADE
+  si numarul de prietenii noi pe luni, grupate in TreeMap (chei ordonate cronologic
 
-  * Constrangeri CHECK pentru status IN ('PENDING', 'APPROVED', 'REJECTED')
+  pe YearMonth).
 
-    si from_id <> to_id.
 
-- Domain si validare:
 
-  * domain.StatusCerere (enum: PENDING, APPROVED, REJECTED)
+4. INTERFATA GRAFICA PENTRU RAPOARTE (GUI)
 
-  * domain.CererePrietenie (extends Entity<Long>: id, from, to, status, date)
 
-  * domain.validation.CererePrietenieValidator
+- Butonul "Rapoarte" din main-view.fxml (MainController.onOpenReports) deschide
 
-- Repository:
+  fereastra modala rapoarte-view.fxml (RapoarteController) pentru utilizatorul curent.
 
-  * repository.CererePrietenieDbRepository implementeaza Repository<Long, CererePrietenie>
+- Fereastra foloseste un TabPane cu 4 tab-uri (R1: Istoric, R2: Top N, R3: Sugestii,
 
-    folosind JDBC (PreparedStatement, generare automata de chei, findReceivedByUser,
+  R4: Statistici), cu calcul la cerere la apasarea butonului "Genereaza":
 
-    existsPendingBetween).
+  * R1: DatePicker ("De la", "Pana la") + TableView
 
-  * RepositoryFactory contine metoda createCererePrietenieRepository(...).
+  * R2: Spinner pentru N + TableView
 
-- Reguli de business in CererePrietenieService:
+  * R3: TableView cu prietenii sugerati si numarul de prieteni comuni
 
-  * Nu se poate trimite cerere catre sine.
+  * R4: PieChart (cereri pe status) + BarChart (prietenii noi pe luni)
 
-  * Nu se poate trimite cerere catre un utilizator cu care exista deja prietenie.
+- Validari si erori tratate cu MessageAlert (fara exceptii neprinise):
 
-  * Nu se poate trimite o cerere duplicata daca exista deja o cerere PENDING
+  * perioada invalida (De la > Pana la) sau data lipsa
 
-    intre cei doi utilizatori (in oricare sens).
+  * utilizator neselectat (pentru R1 si R3)
 
-  * Doar destinatarul (to) poate raspunde la o cerere, o singura data (cat timp
+  * raport gol (ex. perioada fara activitate sau utilizator fara prieteni)
 
-    statusul este PENDING).
+- Stilurile pentru TabPane, DatePicker, Spinner si grafice sunt adaugate in style.css.
 
-  * La aprobare (APPROVED), prietenia se salveaza automat prin PrietenieService
 
-    si apare in lista de prieteni a ambilor utilizatori.
 
 
-5. FUNCTIONALITATI GUI SI TRATAREA EXCEPTIILOR
 
-- CRUD Utilizatori:
+5. TESTE UNITARE JUNIT 5 + MOCKITO (src/test/java/service/CererePrietenieServiceTest.java)
 
-  * Tabel paginat (TableView) cu navigare "Inapoi" / "Inainte" si afisare "Pagina x din y".
 
-  * Adaugare si modificare intr-o fereastra separata modala (EditUtilizatorController
+- Dependente configurate in build.gradle.kts: junit-jupiter si mockito-core.
 
-    primeste utilizatorul selectat sau null la adaugare).
+- Repository-urile sunt inlocuite cu mock-uri Mockito (@Mock, when, verify, never());
 
-  * Stergere cu dialog de confirmare (YES / NO); tabelul si numarul de pagini se
+  baza de date nu este accesata in teste.
 
-    actualizeaza automat.
+- 6 teste implementate:
 
-- Utilizator curent, Prieteni si Cereri:
+  1. sendRequestToSelfThrowsException (assertThrows + verify never save)
 
-  * Selectarea unui rand din tabelul de utilizatori il stabileste ca utilizator curent.
+  2. sendDuplicatePendingRequestThrowsException (assertThrows + verify never save)
 
-  * Se afiseaza prietenii utilizatorului curent (paginat, direct din SQL cu JOIN +
+  3. sendDuplicatePendingRequestReverseDirectionThrowsException (assertThrows)
 
-    LIMIT/OFFSET) cu posibilitate de stergere a prieteniei.
+  4. approveRequestSetsStatusApprovedAndSavesFriendship (APPROVED + verify save prietenie)
 
-  * Trimiterea unei invitatii se face selectand destinatarul din ComboBox.
+  5. rejectRequestSetsStatusRejectedAndDoesNotSaveFriendship (REJECTED + verify never save prietenie)
 
-  * Cererile primite de utilizatorul curent apar in tabelul dedicat, cu butoane
-
-    Accepta (APPROVED) si Respinge (REJECTED).
-
-- Tratarea exceptiilor:
-
-  * ValidationException, ServiceException, RepositoryException si IllegalArgumentException
-
-    sunt prinse specific si afisate prin MessageAlert (mesaj clar, fara stack trace,
-
-    fara catch gol si fara catch(Exception e)).
+  6. respondByNonRecipientThrowsException (assertThrows + verify never save/update)
 
